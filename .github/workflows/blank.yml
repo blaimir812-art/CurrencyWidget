@@ -8,6 +8,475 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Create project files
+        run: |
+          mkdir -p $(dirname settings.gradle.kts)
+          cat > settings.gradle.kts <<'EOF_0'
+          pluginManagement {
+              repositories { google(); mavenCentral(); gradlePluginPortal() }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories { google(); mavenCentral() }
+          }
+          rootProject.name = "CurrencyWidget"
+          include(":app")
+          EOF_0
+          mkdir -p $(dirname build.gradle.kts)
+          cat > build.gradle.kts <<'EOF_1'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF_1
+          mkdir -p $(dirname gradle.properties)
+          cat > gradle.properties <<'EOF_2'
+          org.gradle.jvmargs=-Xmx2g
+          android.nonTransitiveRClass=true
+          EOF_2
+          mkdir -p $(dirname app/build.gradle.kts)
+          cat > app/build.gradle.kts <<'EOF_3'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+
+          android {
+              namespace = "com.example.currencywidget"
+              compileSdk = 34
+
+              defaultConfig {
+                  applicationId = "com.example.currencywidget"
+                  minSdk = 24
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions { jvmTarget = "17" }
+          }
+          EOF_3
+          mkdir -p $(dirname app/src/main/AndroidManifest.xml)
+          cat > app/src/main/AndroidManifest.xml <<'EOF_4'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+
+              <application
+                  android:label="Курсы валют"
+                  android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+
+                  <receiver android:name=".RatesWidget" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                      </intent-filter>
+                      <meta-data
+                          android:name="android.appwidget.provider"
+                          android:resource="@xml/widget_info" />
+                  </receiver>
+              </application>
+          </manifest>
+          EOF_4
+          mkdir -p $(dirname app/src/main/res/xml/widget_info.xml)
+          cat > app/src/main/res/xml/widget_info.xml <<'EOF_5'
+          <?xml version="1.0" encoding="utf-8"?>
+          <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+              android:minWidth="250dp"
+              android:minHeight="110dp"
+              android:updatePeriodMillis="1800000"
+              android:initialLayout="@layout/widget"
+              android:resizeMode="horizontal|vertical"
+              android:widgetCategory="home_screen" />
+          EOF_5
+          mkdir -p $(dirname app/src/main/res/drawable/widget_bg.xml)
+          cat > app/src/main/res/drawable/widget_bg.xml <<'EOF_6'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#E61E1E2E" />
+              <corners android:radius="18dp" />
+          </shape>
+          EOF_6
+          mkdir -p $(dirname app/src/main/res/layout/widget.xml)
+          cat > app/src/main/res/layout/widget.xml <<'EOF_7'
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:id="@+id/root"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:padding="12dp"
+              android:background="@drawable/widget_bg">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="horizontal">
+                  <TextView
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:text="Курсы валют"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="15sp" />
+                  <TextView
+                      android:id="@+id/refresh"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="⟳"
+                      android:padding="4dp"
+                      android:textColor="#8AB4F8"
+                      android:textSize="22sp" />
+              </LinearLayout>
+
+              <TextView
+                  android:id="@+id/lines"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="4dp"
+                  android:textColor="#FFFFFF"
+                  android:textSize="14sp" />
+
+              <TextView
+                  android:id="@+id/updated"
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:textColor="#9AA0A6"
+                  android:textSize="10sp" />
+          </LinearLayout>
+          EOF_7
+          mkdir -p $(dirname app/src/main/java/com/example/currencywidget/Rates.kt)
+          cat > app/src/main/java/com/example/currencywidget/Rates.kt <<'EOF_8'
+          package com.example.currencywidget
+
+          import android.content.Context
+          import org.json.JSONObject
+          import java.net.HttpURLConnection
+          import java.net.URL
+          import java.util.Locale
+
+          object Rates {
+              // Криптовалюты: код -> id в CoinGecko
+              val CRYPTO = linkedMapOf(
+                  "BTC" to "bitcoin", "ETH" to "ethereum", "USDT" to "tether",
+                  "BNB" to "binancecoin", "SOL" to "solana", "XRP" to "ripple",
+                  "TON" to "the-open-network", "DOGE" to "dogecoin",
+                  "TRX" to "tron", "LTC" to "litecoin"
+              )
+              val FIAT = listOf(
+                  "USD", "EUR", "RUB", "GBP", "UAH", "KZT", "BYN", "CNY",
+                  "JPY", "TRY", "PLN", "CHF", "CAD", "AUD", "INR"
+              )
+              val ALL: List<String> = FIAT + CRYPTO.keys
+
+              const val DEFAULT_PAIRS = "USD>RUB,EUR>RUB,BTC>USD,ETH>USD"
+
+              private fun prefs(ctx: Context) = ctx.getSharedPreferences("rates", Context.MODE_PRIVATE)
+
+              private fun httpGet(url: String): String {
+                  val c = URL(url).openConnection() as HttpURLConnection
+                  c.connectTimeout = 10000
+                  c.readTimeout = 10000
+                  try {
+                      return c.inputStream.bufferedReader().use { it.readText() }
+                  } finally {
+                      c.disconnect()
+                  }
+              }
+
+              /** Хранится "сколько единиц валюты в 1 USD". */
+              fun fetchAndSave(ctx: Context): Boolean {
+                  val out = HashMap(load(ctx))
+                  var ok = false
+                  try {
+                      val r = JSONObject(httpGet("https://open.er-api.com/v6/latest/USD")).getJSONObject("rates")
+                      for (c in FIAT) if (r.has(c)) out[c] = r.getDouble(c)
+                      ok = true
+                  } catch (e: Exception) { }
+                  try {
+                      val ids = CRYPTO.values.joinToString(",")
+                      val j = JSONObject(httpGet("https://api.coingecko.com/api/v3/simple/price?ids=$ids&vs_currencies=usd"))
+                      for ((code, id) in CRYPTO) {
+                          if (j.has(id)) {
+                              val p = j.getJSONObject(id).getDouble("usd")
+                              if (p > 0) out[code] = 1.0 / p
+                          }
+                      }
+                      ok = true
+                  } catch (e: Exception) { }
+                  if (!ok) return false
+                  val js = JSONObject()
+                  for ((k, v) in out) js.put(k, v)
+                  prefs(ctx).edit().putString("rates", js.toString())
+                      .putLong("time", System.currentTimeMillis()).apply()
+                  return true
+              }
+
+              fun load(ctx: Context): Map<String, Double> {
+                  val s = prefs(ctx).getString("rates", null) ?: return emptyMap()
+                  val j = JSONObject(s)
+                  val m = HashMap<String, Double>()
+                  for (k in j.keys()) m[k] = j.getDouble(k)
+                  return m
+              }
+
+              fun lastUpdate(ctx: Context): Long = prefs(ctx).getLong("time", 0L)
+
+              fun pairs(ctx: Context): String = prefs(ctx).getString("pairs", DEFAULT_PAIRS) ?: DEFAULT_PAIRS
+
+              fun savePairs(ctx: Context, s: String) = prefs(ctx).edit().putString("pairs", s).apply()
+
+              fun convert(rates: Map<String, Double>, amount: Double, from: String, to: String): Double? {
+                  val a = rates[from] ?: return null
+                  val b = rates[to] ?: return null
+                  return amount / a * b
+              }
+
+              fun fmt(v: Double): String {
+                  val s = when {
+                      Math.abs(v) >= 1000 -> String.format(Locale.US, "%,.2f", v).replace(',', ' ')
+                      Math.abs(v) >= 1 -> String.format(Locale.US, "%.4f", v).trimEnd('0').trimEnd('.')
+                      else -> String.format(Locale.US, "%.8f", v).trimEnd('0').trimEnd('.')
+                  }
+                  return s
+              }
+          }
+          EOF_8
+          mkdir -p $(dirname app/src/main/java/com/example/currencywidget/RatesWidget.kt)
+          cat > app/src/main/java/com/example/currencywidget/RatesWidget.kt <<'EOF_9'
+          package com.example.currencywidget
+
+          import android.app.PendingIntent
+          import android.appwidget.AppWidgetManager
+          import android.appwidget.AppWidgetProvider
+          import android.content.ComponentName
+          import android.content.Context
+          import android.content.Intent
+          import android.widget.RemoteViews
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+          import kotlin.concurrent.thread
+
+          class RatesWidget : AppWidgetProvider() {
+
+              override fun onReceive(context: Context, intent: Intent) {
+                  val a = intent.action
+                  if (a == AppWidgetManager.ACTION_APPWIDGET_UPDATE || a == ACTION_REFRESH) {
+                      val pending = goAsync()
+                      val app = context.applicationContext
+                      thread {
+                          try {
+                              render(app)               // сразу показываем сохранённые курсы
+                              Rates.fetchAndSave(app)   // потом обновляем из сети
+                              render(app)
+                          } finally {
+                              pending.finish()
+                          }
+                      }
+                  } else {
+                      super.onReceive(context, intent)
+                  }
+              }
+
+              companion object {
+                  const val ACTION_REFRESH = "com.example.currencywidget.REFRESH"
+
+                  fun render(ctx: Context) {
+                      val mgr = AppWidgetManager.getInstance(ctx)
+                      val ids = mgr.getAppWidgetIds(ComponentName(ctx, RatesWidget::class.java))
+                      if (ids.isEmpty()) return
+
+                      val rates = Rates.load(ctx)
+                      val lines = Rates.pairs(ctx).split(",").mapNotNull { p ->
+                          val t = p.trim().uppercase().split(">")
+                          if (t.size != 2) return@mapNotNull null
+                          val r = Rates.convert(rates, 1.0, t[0], t[1])
+                          if (r == null) "1 ${t[0]} = —" else "1 ${t[0]} = ${Rates.fmt(r)} ${t[1]}"
+                      }.joinToString("\n").ifEmpty { "Нет данных. Нажми ⟳" }
+
+                      val time = Rates.lastUpdate(ctx)
+                      val updated = if (time == 0L) "не обновлялось"
+                      else "обновлено " + SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(time))
+
+                      val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                      val refresh = PendingIntent.getBroadcast(
+                          ctx, 0, Intent(ctx, RatesWidget::class.java).setAction(ACTION_REFRESH), flags)
+                      val open = PendingIntent.getActivity(
+                          ctx, 1, Intent(ctx, MainActivity::class.java), flags)
+
+                      val v = RemoteViews(ctx.packageName, R.layout.widget)
+                      v.setTextViewText(R.id.lines, lines)
+                      v.setTextViewText(R.id.updated, updated)
+                      v.setOnClickPendingIntent(R.id.refresh, refresh)
+                      v.setOnClickPendingIntent(R.id.lines, open)
+                      mgr.updateAppWidget(ids, v)
+                  }
+              }
+          }
+          EOF_9
+          mkdir -p $(dirname app/src/main/java/com/example/currencywidget/MainActivity.kt)
+          cat > app/src/main/java/com/example/currencywidget/MainActivity.kt <<'EOF_10'
+          package com.example.currencywidget
+
+          import android.app.Activity
+          import android.os.Bundle
+          import android.text.Editable
+          import android.text.InputType
+          import android.text.TextWatcher
+          import android.view.View
+          import android.widget.AdapterView
+          import android.widget.ArrayAdapter
+          import android.widget.Button
+          import android.widget.EditText
+          import android.widget.LinearLayout
+          import android.widget.ScrollView
+          import android.widget.Spinner
+          import android.widget.TextView
+          import android.widget.Toast
+          import java.text.SimpleDateFormat
+          import java.util.Date
+          import java.util.Locale
+          import kotlin.concurrent.thread
+
+          class MainActivity : Activity() {
+              private lateinit var amount: EditText
+              private lateinit var from: Spinner
+              private lateinit var to: Spinner
+              private lateinit var result: TextView
+              private lateinit var status: TextView
+              private lateinit var pairs: EditText
+
+              private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
+
+              private fun label(t: String, size: Float = 14f, bold: Boolean = false) = TextView(this).apply {
+                  text = t
+                  textSize = size
+                  if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                  setPadding(0, dp(12), 0, dp(4))
+              }
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  val col = LinearLayout(this).apply {
+                      orientation = LinearLayout.VERTICAL
+                      setPadding(dp(16), dp(24), dp(16), dp(24))
+                  }
+                  setContentView(ScrollView(this).apply { addView(col) })
+
+                  col.addView(label("Конвертер валют", 24f, true))
+
+                  amount = EditText(this).apply {
+                      inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+                      setText("1")
+                      hint = "Сумма"
+                  }
+                  col.addView(amount)
+
+                  val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Rates.ALL)
+                  from = Spinner(this).apply { this.adapter = adapter; setSelection(Rates.ALL.indexOf("USD")) }
+                  to = Spinner(this).apply { this.adapter = adapter; setSelection(Rates.ALL.indexOf("RUB")) }
+                  col.addView(label("Из"))
+                  col.addView(from)
+                  col.addView(Button(this).apply {
+                      text = "⇅ Поменять местами"
+                      setOnClickListener {
+                          val a = from.selectedItemPosition
+                          from.setSelection(to.selectedItemPosition)
+                          to.setSelection(a)
+                      }
+                  })
+                  col.addView(label("В"))
+                  col.addView(to)
+
+                  result = label("", 22f, true)
+                  col.addView(result)
+
+                  status = label("", 12f)
+                  col.addView(status)
+                  col.addView(Button(this).apply {
+                      text = "Обновить курсы"
+                      setOnClickListener { refresh() }
+                  })
+
+                  col.addView(label("Виджет: пары через запятую (формат ИЗ>В)", 14f, true))
+                  pairs = EditText(this).apply { setText(Rates.pairs(this@MainActivity)) }
+                  col.addView(pairs)
+                  col.addView(Button(this).apply {
+                      text = "Сохранить для виджета"
+                      setOnClickListener { savePairs() }
+                  })
+                  col.addView(label("Доступно: " + Rates.ALL.joinToString(", "), 11f))
+
+                  val w = object : TextWatcher {
+                      override fun afterTextChanged(s: Editable?) { recalc() }
+                      override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                      override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                  }
+                  amount.addTextChangedListener(w)
+                  val sel = object : AdapterView.OnItemSelectedListener {
+                      override fun onItemSelected(p: AdapterView<*>?, v: View?, pos: Int, id: Long) { recalc() }
+                      override fun onNothingSelected(p: AdapterView<*>?) {}
+                  }
+                  from.onItemSelectedListener = sel
+                  to.onItemSelectedListener = sel
+
+                  recalc()
+                  refresh()
+              }
+
+              private fun recalc() {
+                  val amt = amount.text.toString().replace(',', '.').toDoubleOrNull()
+                  val f = from.selectedItem as? String ?: return
+                  val t = to.selectedItem as? String ?: return
+                  if (amt == null) { result.text = "—"; return }
+                  val r = Rates.convert(Rates.load(this), amt, f, t)
+                  result.text = if (r == null) "Нет курсов. Нажми «Обновить»"
+                  else "${Rates.fmt(amt)} $f = ${Rates.fmt(r)} $t"
+                  val time = Rates.lastUpdate(this)
+                  status.text = if (time == 0L) "Курсы ещё не загружены"
+                  else "Обновлено " + SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(time))
+              }
+
+              private fun refresh() {
+                  status.text = "Загрузка..."
+                  thread {
+                      val ok = Rates.fetchAndSave(applicationContext)
+                      RatesWidget.render(applicationContext)
+                      runOnUiThread {
+                          if (!ok) Toast.makeText(this, "Не удалось загрузить курсы (нет интернета?)", Toast.LENGTH_LONG).show()
+                          recalc()
+                      }
+                  }
+              }
+
+              private fun savePairs() {
+                  val clean = pairs.text.toString().split(",").map { it.trim().uppercase() }.filter { p ->
+                      val t = p.split(">")
+                      t.size == 2 && t[0] in Rates.ALL && t[1] in Rates.ALL
+                  }
+                  if (clean.isEmpty()) {
+                      Toast.makeText(this, "Неверный формат. Пример: USD>RUB,BTC>USD", Toast.LENGTH_LONG).show()
+                      return
+                  }
+                  Rates.savePairs(this, clean.joinToString(","))
+                  pairs.setText(clean.joinToString(","))
+                  RatesWidget.render(applicationContext)
+                  Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
+              }
+          }
+          EOF_10
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
