@@ -67,7 +67,7 @@ jobs:
 
               <application
                   android:label="Курсы валют"
-                  android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar">
+                  android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
 
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
@@ -92,7 +92,7 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
               android:minWidth="250dp"
-              android:minHeight="110dp"
+              android:minHeight="150dp"
               android:updatePeriodMillis="1800000"
               android:initialLayout="@layout/widget"
               android:resizeMode="horizontal|vertical"
@@ -102,12 +102,28 @@ jobs:
           cat > app/src/main/res/drawable/widget_bg.xml <<'EOF_6'
           <?xml version="1.0" encoding="utf-8"?>
           <shape xmlns:android="http://schemas.android.com/apk/res/android">
-              <solid android:color="#E61E1E2E" />
-              <corners android:radius="18dp" />
+              <gradient android:startColor="#FF23274D" android:endColor="#FF0E1020" android:angle="315" />
+              <corners android:radius="24dp" />
+              <stroke android:width="1dp" android:color="#33FFFFFF" />
           </shape>
           EOF_6
+          mkdir -p $(dirname app/src/main/res/drawable/refresh_bg.xml)
+          cat > app/src/main/res/drawable/refresh_bg.xml <<'EOF_7'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+              <solid android:color="#FF7C6CFF" />
+          </shape>
+          EOF_7
+          mkdir -p $(dirname app/src/main/res/drawable/row_bg.xml)
+          cat > app/src/main/res/drawable/row_bg.xml <<'EOF_8'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <solid android:color="#1AFFFFFF" />
+              <corners android:radius="10dp" />
+          </shape>
+          EOF_8
           mkdir -p $(dirname app/src/main/res/layout/widget.xml)
-          cat > app/src/main/res/layout/widget.xml <<'EOF_7'
+          cat > app/src/main/res/layout/widget.xml <<'EOF_9'
           <?xml version="1.0" encoding="utf-8"?>
           <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
               android:id="@+id/root"
@@ -120,44 +136,193 @@ jobs:
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
+                  android:gravity="center_vertical"
                   android:orientation="horizontal">
-                  <TextView
+                  <LinearLayout
                       android:layout_width="0dp"
                       android:layout_height="wrap_content"
                       android:layout_weight="1"
-                      android:text="Курсы валют"
-                      android:textColor="#FFFFFF"
-                      android:textStyle="bold"
-                      android:textSize="15sp" />
+                      android:orientation="vertical">
+                      <TextView
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:text="Курсы валют"
+                          android:textColor="#FFFFFF"
+                          android:textStyle="bold"
+                          android:textSize="16sp" />
+                      <TextView
+                          android:id="@+id/updated"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:textColor="#8F94B8"
+                          android:textSize="10sp" />
+                  </LinearLayout>
                   <TextView
                       android:id="@+id/refresh"
-                      android:layout_width="wrap_content"
-                      android:layout_height="wrap_content"
+                      android:layout_width="32dp"
+                      android:layout_height="32dp"
+                      android:gravity="center"
                       android:text="⟳"
-                      android:padding="4dp"
-                      android:textColor="#8AB4F8"
-                      android:textSize="22sp" />
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="18sp"
+                      android:background="@drawable/refresh_bg" />
               </LinearLayout>
 
-              <TextView
-                  android:id="@+id/lines"
+              <LinearLayout
+                  android:id="@+id/row1"
                   android:layout_width="match_parent"
                   android:layout_height="0dp"
                   android:layout_weight="1"
                   android:layout_marginTop="4dp"
-                  android:textColor="#FFFFFF"
-                  android:textSize="14sp" />
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:background="@drawable/row_bg">
+                  <TextView
+                      android:id="@+id/name1"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:textColor="#B7BBFF"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:maxLines="1" />
+                  <TextView
+                      android:id="@+id/val1"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="15sp"
+                      android:maxLines="1" />
+              </LinearLayout>
 
-              <TextView
-                  android:id="@+id/updated"
+              <LinearLayout
+                  android:id="@+id/row2"
                   android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:textColor="#9AA0A6"
-                  android:textSize="10sp" />
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="4dp"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:background="@drawable/row_bg">
+                  <TextView
+                      android:id="@+id/name2"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:textColor="#B7BBFF"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:maxLines="1" />
+                  <TextView
+                      android:id="@+id/val2"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="15sp"
+                      android:maxLines="1" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/row3"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="4dp"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:background="@drawable/row_bg">
+                  <TextView
+                      android:id="@+id/name3"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:textColor="#B7BBFF"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:maxLines="1" />
+                  <TextView
+                      android:id="@+id/val3"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="15sp"
+                      android:maxLines="1" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/row4"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="4dp"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:background="@drawable/row_bg">
+                  <TextView
+                      android:id="@+id/name4"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:textColor="#B7BBFF"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:maxLines="1" />
+                  <TextView
+                      android:id="@+id/val4"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="15sp"
+                      android:maxLines="1" />
+              </LinearLayout>
+
+              <LinearLayout
+                  android:id="@+id/row5"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:layout_marginTop="4dp"
+                  android:gravity="center_vertical"
+                  android:orientation="horizontal"
+                  android:paddingStart="10dp"
+                  android:paddingEnd="10dp"
+                  android:background="@drawable/row_bg">
+                  <TextView
+                      android:id="@+id/name5"
+                      android:layout_width="0dp"
+                      android:layout_height="wrap_content"
+                      android:layout_weight="1"
+                      android:textColor="#B7BBFF"
+                      android:textStyle="bold"
+                      android:textSize="13sp"
+                      android:maxLines="1" />
+                  <TextView
+                      android:id="@+id/val5"
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:textColor="#FFFFFF"
+                      android:textStyle="bold"
+                      android:textSize="15sp"
+                      android:maxLines="1" />
+              </LinearLayout>
+
           </LinearLayout>
-          EOF_7
+          EOF_9
           mkdir -p $(dirname app/src/main/java/com/example/currencywidget/Rates.kt)
-          cat > app/src/main/java/com/example/currencywidget/Rates.kt <<'EOF_8'
+          cat > app/src/main/java/com/example/currencywidget/Rates.kt <<'EOF_10'
           package com.example.currencywidget
 
           import android.content.Context
@@ -252,9 +417,9 @@ jobs:
                   return s
               }
           }
-          EOF_8
+          EOF_10
           mkdir -p $(dirname app/src/main/java/com/example/currencywidget/RatesWidget.kt)
-          cat > app/src/main/java/com/example/currencywidget/RatesWidget.kt <<'EOF_9'
+          cat > app/src/main/java/com/example/currencywidget/RatesWidget.kt <<'EOF_11'
           package com.example.currencywidget
 
           import android.app.PendingIntent
@@ -263,6 +428,10 @@ jobs:
           import android.content.ComponentName
           import android.content.Context
           import android.content.Intent
+          import android.text.SpannableStringBuilder
+          import android.text.style.ForegroundColorSpan
+          import android.text.style.RelativeSizeSpan
+          import android.view.View
           import android.widget.RemoteViews
           import java.text.SimpleDateFormat
           import java.util.Date
@@ -278,8 +447,8 @@ jobs:
                       val app = context.applicationContext
                       thread {
                           try {
-                              render(app)               // сразу показываем сохранённые курсы
-                              Rates.fetchAndSave(app)   // потом обновляем из сети
+                              render(app)
+                              Rates.fetchAndSave(app)
                               render(app)
                           } finally {
                               pending.finish()
@@ -293,21 +462,23 @@ jobs:
               companion object {
                   const val ACTION_REFRESH = "com.example.currencywidget.REFRESH"
 
+                  private val ROWS = intArrayOf(R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5)
+                  private val NAMES = intArrayOf(R.id.name1, R.id.name2, R.id.name3, R.id.name4, R.id.name5)
+                  private val VALS = intArrayOf(R.id.val1, R.id.val2, R.id.val3, R.id.val4, R.id.val5)
+
                   fun render(ctx: Context) {
                       val mgr = AppWidgetManager.getInstance(ctx)
                       val ids = mgr.getAppWidgetIds(ComponentName(ctx, RatesWidget::class.java))
                       if (ids.isEmpty()) return
 
                       val rates = Rates.load(ctx)
-                      val lines = Rates.pairs(ctx).split(",").mapNotNull { p ->
+                      val items = Rates.pairs(ctx).split(",").mapNotNull { p ->
                           val t = p.trim().uppercase().split(">")
-                          if (t.size != 2) return@mapNotNull null
-                          val r = Rates.convert(rates, 1.0, t[0], t[1])
-                          if (r == null) "1 ${t[0]} = —" else "1 ${t[0]} = ${Rates.fmt(r)} ${t[1]}"
-                      }.joinToString("\n").ifEmpty { "Нет данных. Нажми ⟳" }
+                          if (t.size == 2) Pair(t[0], t[1]) else null
+                      }.take(5)
 
                       val time = Rates.lastUpdate(ctx)
-                      val updated = if (time == 0L) "не обновлялось"
+                      val updated = if (time == 0L) "ещё не обновлялось"
                       else "обновлено " + SimpleDateFormat("dd.MM HH:mm", Locale.getDefault()).format(Date(time))
 
                       val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
@@ -317,25 +488,50 @@ jobs:
                           ctx, 1, Intent(ctx, MainActivity::class.java), flags)
 
                       val v = RemoteViews(ctx.packageName, R.layout.widget)
-                      v.setTextViewText(R.id.lines, lines)
                       v.setTextViewText(R.id.updated, updated)
                       v.setOnClickPendingIntent(R.id.refresh, refresh)
-                      v.setOnClickPendingIntent(R.id.lines, open)
+                      v.setOnClickPendingIntent(R.id.root, open)
+
+                      for (i in 0 until 5) {
+                          if (i < items.size) {
+                              val (f, t) = items[i]
+                              val r = Rates.convert(rates, 1.0, f, t)
+                              val sb = SpannableStringBuilder(if (r == null) "—" else Rates.fmt(r))
+                              val s = sb.length
+                              sb.append(" ").append(t)
+                              sb.setSpan(ForegroundColorSpan(0xFF9AA0C8.toInt()), s, sb.length, 0)
+                              sb.setSpan(RelativeSizeSpan(0.75f), s, sb.length, 0)
+                              v.setViewVisibility(ROWS[i], View.VISIBLE)
+                              v.setTextViewText(NAMES[i], "1 $f")
+                              v.setTextViewText(VALS[i], sb)
+                          } else if (i == 0) {
+                              v.setViewVisibility(ROWS[i], View.VISIBLE)
+                              v.setTextViewText(NAMES[i], "Нет данных")
+                              v.setTextViewText(VALS[i], "нажми ⟳")
+                          } else {
+                              v.setViewVisibility(ROWS[i], View.GONE)
+                          }
+                      }
                       mgr.updateAppWidget(ids, v)
                   }
               }
           }
-          EOF_9
+          EOF_11
           mkdir -p $(dirname app/src/main/java/com/example/currencywidget/MainActivity.kt)
-          cat > app/src/main/java/com/example/currencywidget/MainActivity.kt <<'EOF_10'
+          cat > app/src/main/java/com/example/currencywidget/MainActivity.kt <<'EOF_12'
           package com.example.currencywidget
 
           import android.app.Activity
+          import android.graphics.Color
+          import android.graphics.Typeface
+          import android.graphics.drawable.ColorDrawable
+          import android.graphics.drawable.GradientDrawable
           import android.os.Bundle
           import android.text.Editable
           import android.text.InputType
           import android.text.TextWatcher
           import android.view.View
+          import android.view.ViewGroup
           import android.widget.AdapterView
           import android.widget.ArrayAdapter
           import android.widget.Button
@@ -358,66 +554,149 @@ jobs:
               private lateinit var status: TextView
               private lateinit var pairs: EditText
 
+              private val bg = Color.parseColor("#0E1020")
+              private val cardColor = Color.parseColor("#1A1D33")
+              private val fieldColor = Color.parseColor("#252945")
+              private val accent = Color.parseColor("#7C6CFF")
+              private val muted = Color.parseColor("#9AA0C8")
+              private val match = ViewGroup.LayoutParams.MATCH_PARENT
+              private val wrap = ViewGroup.LayoutParams.WRAP_CONTENT
+
               private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
-              private fun label(t: String, size: Float = 14f, bold: Boolean = false) = TextView(this).apply {
+              private fun rounded(color: Int, r: Int) = GradientDrawable().apply {
+                  setColor(color)
+                  cornerRadius = dp(r).toFloat()
+              }
+
+              private fun card() = LinearLayout(this).apply {
+                  orientation = LinearLayout.VERTICAL
+                  background = rounded(cardColor, 22)
+                  setPadding(dp(16), dp(14), dp(16), dp(16))
+                  layoutParams = LinearLayout.LayoutParams(match, wrap).apply { topMargin = dp(14) }
+              }
+
+              private fun caption(t: String) = TextView(this).apply {
                   text = t
-                  textSize = size
-                  if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                  setPadding(0, dp(12), 0, dp(4))
+                  textSize = 12f
+                  setTextColor(muted)
+                  setPadding(dp(2), dp(10), 0, dp(4))
+              }
+
+              private fun box(inner: View) = LinearLayout(this).apply {
+                  background = rounded(fieldColor, 14)
+                  setPadding(dp(8), dp(2), dp(8), dp(2))
+                  addView(inner, LinearLayout.LayoutParams(match, dp(48)))
+              }
+
+              private fun btn(t: String, filled: Boolean) = Button(this).apply {
+                  text = t
+                  setAllCaps(false)
+                  setTextColor(Color.WHITE)
+                  textSize = 15f
+                  typeface = Typeface.DEFAULT_BOLD
+                  stateListAnimator = null
+                  background = rounded(if (filled) accent else fieldColor, 14)
+                  layoutParams = LinearLayout.LayoutParams(match, dp(48)).apply { topMargin = dp(12) }
               }
 
               override fun onCreate(savedInstanceState: Bundle?) {
                   super.onCreate(savedInstanceState)
+                  window.setBackgroundDrawable(ColorDrawable(bg))
+                  window.statusBarColor = bg
+                  window.navigationBarColor = bg
+
                   val col = LinearLayout(this).apply {
                       orientation = LinearLayout.VERTICAL
-                      setPadding(dp(16), dp(24), dp(16), dp(24))
+                      setPadding(dp(16), dp(36), dp(16), dp(28))
                   }
                   setContentView(ScrollView(this).apply { addView(col) })
 
-                  col.addView(label("Конвертер валют", 24f, true))
+                  col.addView(TextView(this).apply {
+                      text = "Курсы валют"
+                      textSize = 30f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
+                  })
+                  status = TextView(this).apply {
+                      textSize = 12f
+                      setTextColor(muted)
+                      setPadding(dp(2), dp(2), 0, 0)
+                  }
+                  col.addView(status)
 
+                  // Карточка конвертера
+                  val c1 = card()
+                  col.addView(c1)
+
+                  c1.addView(caption("Сумма"))
                   amount = EditText(this).apply {
                       inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
                       setText("1")
-                      hint = "Сумма"
+                      hint = "0"
+                      textSize = 34f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
+                      setHintTextColor(muted)
+                      background = null
+                      setPadding(dp(2), 0, 0, dp(4))
                   }
-                  col.addView(amount)
+                  c1.addView(amount)
 
                   val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, Rates.ALL)
                   from = Spinner(this).apply { this.adapter = adapter; setSelection(Rates.ALL.indexOf("USD")) }
                   to = Spinner(this).apply { this.adapter = adapter; setSelection(Rates.ALL.indexOf("RUB")) }
-                  col.addView(label("Из"))
-                  col.addView(from)
-                  col.addView(Button(this).apply {
-                      text = "⇅ Поменять местами"
+
+                  c1.addView(caption("Из"))
+                  c1.addView(box(from))
+                  c1.addView(btn("⇅  Поменять местами", false).apply {
                       setOnClickListener {
                           val a = from.selectedItemPosition
                           from.setSelection(to.selectedItemPosition)
                           to.setSelection(a)
                       }
                   })
-                  col.addView(label("В"))
-                  col.addView(to)
+                  c1.addView(caption("В"))
+                  c1.addView(box(to))
 
-                  result = label("", 22f, true)
-                  col.addView(result)
+                  c1.addView(caption("Результат"))
+                  result = TextView(this).apply {
+                      textSize = 26f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.parseColor("#B7B0FF"))
+                      setPadding(dp(2), 0, 0, dp(2))
+                  }
+                  c1.addView(result)
 
-                  status = label("", 12f)
-                  col.addView(status)
-                  col.addView(Button(this).apply {
-                      text = "Обновить курсы"
+                  col.addView(btn("Обновить курсы", true).apply {
                       setOnClickListener { refresh() }
                   })
 
-                  col.addView(label("Виджет: пары через запятую (формат ИЗ>В)", 14f, true))
-                  pairs = EditText(this).apply { setText(Rates.pairs(this@MainActivity)) }
-                  col.addView(pairs)
-                  col.addView(Button(this).apply {
-                      text = "Сохранить для виджета"
-                      setOnClickListener { savePairs() }
+                  // Карточка виджета
+                  val c2 = card()
+                  col.addView(c2)
+                  c2.addView(TextView(this).apply {
+                      text = "Виджет"
+                      textSize = 18f
+                      typeface = Typeface.DEFAULT_BOLD
+                      setTextColor(Color.WHITE)
                   })
-                  col.addView(label("Доступно: " + Rates.ALL.joinToString(", "), 11f))
+                  c2.addView(caption("Пары через запятую, формат ИЗ>В (до 5 штук)"))
+                  pairs = EditText(this).apply {
+                      setText(Rates.pairs(this@MainActivity))
+                      textSize = 14f
+                      setTextColor(Color.WHITE)
+                      background = rounded(fieldColor, 14)
+                      setPadding(dp(14), dp(12), dp(14), dp(12))
+                  }
+                  c2.addView(pairs)
+                  c2.addView(btn("Сохранить для виджета", true).apply { setOnClickListener { savePairs() } })
+                  c2.addView(TextView(this).apply {
+                      text = "Доступно: " + Rates.ALL.joinToString(", ")
+                      textSize = 11f
+                      setTextColor(muted)
+                      setPadding(dp(2), dp(12), 0, 0)
+                  })
 
                   val w = object : TextWatcher {
                       override fun afterTextChanged(s: Editable?) { recalc() }
@@ -440,13 +719,12 @@ jobs:
                   val amt = amount.text.toString().replace(',', '.').toDoubleOrNull()
                   val f = from.selectedItem as? String ?: return
                   val t = to.selectedItem as? String ?: return
-                  if (amt == null) { result.text = "—"; return }
-                  val r = Rates.convert(Rates.load(this), amt, f, t)
-                  result.text = if (r == null) "Нет курсов. Нажми «Обновить»"
-                  else "${Rates.fmt(amt)} $f = ${Rates.fmt(r)} $t"
                   val time = Rates.lastUpdate(this)
                   status.text = if (time == 0L) "Курсы ещё не загружены"
                   else "Обновлено " + SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()).format(Date(time))
+                  if (amt == null) { result.text = "—"; return }
+                  val r = Rates.convert(Rates.load(this), amt, f, t)
+                  result.text = if (r == null) "Нет курсов. Нажми «Обновить»" else "${Rates.fmt(r)} $t"
               }
 
               private fun refresh() {
@@ -465,7 +743,7 @@ jobs:
                   val clean = pairs.text.toString().split(",").map { it.trim().uppercase() }.filter { p ->
                       val t = p.split(">")
                       t.size == 2 && t[0] in Rates.ALL && t[1] in Rates.ALL
-                  }
+                  }.take(5)
                   if (clean.isEmpty()) {
                       Toast.makeText(this, "Неверный формат. Пример: USD>RUB,BTC>USD", Toast.LENGTH_LONG).show()
                       return
@@ -476,7 +754,7 @@ jobs:
                   Toast.makeText(this, "Сохранено", Toast.LENGTH_SHORT).show()
               }
           }
-          EOF_10
+          EOF_12
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
